@@ -55,7 +55,7 @@ class RenderProject:
         self.renderLog: Optional[str] = None
         self.renderErrorLog: Optional[str] = None
 
-    def _extractRenderInfo(self) -> tuple[str, str, int]:
+    def _extractRenderInfo(self) -> tuple[str, str, float]:
         try:
             document = parse(str(self.projectPath))
         except expat.ExpatError:
@@ -82,12 +82,15 @@ class RenderProject:
 
         pr = document.getElementsByTagName("profile")
 
-        fps = 25
+        fps = 25.0
         if pr:
-            fps = int(pr[0].getAttribute("frame_rate_num"))
+            # Frame rates like 29.97 fps are stored as 30000/1001
+            fpsNum = int(pr[0].getAttribute("frame_rate_num") or 0)
+            fpsDen = int(pr[0].getAttribute("frame_rate_den") or 1)
+            fps = fpsNum / fpsDen if fpsDen else 0
 
         if not fps:
-            fps = 25
+            fps = 25.0
 
         # print("GOT PROFILE INFO:", renderProfile, " = ", renderUrl, flush=True)
         return (renderProfile, renderUrl, fps)

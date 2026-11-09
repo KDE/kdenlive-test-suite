@@ -72,7 +72,9 @@ def convert_to_wav(sourceFile: str, taregetDir: str, target_rate: int = 44100) -
     return targetFile
 
 
-def audioCompare(referenceFile: str, lastRender: str, fps: int = 25) -> CompareResult:
+def audioCompare(
+    referenceFile: str, lastRender: str, fps: float = 25.0
+) -> CompareResult:
     try:
         data1, rate1, sampWidth1, ch1 = get_audio_data(referenceFile)
         data2, rate2, sampWidth2, ch2 = get_audio_data(lastRender)
@@ -87,32 +89,32 @@ def audioCompare(referenceFile: str, lastRender: str, fps: int = 25) -> CompareR
             f"sample rate differes {rate1} vs. {rate2}",
         )
 
-    samples_per_frame = int(rate1 / 25)
+    # The samples are interleaved, so one video frame spans
+    # rate / fps samples of each channel
+    samples_per_frame = rate1 / fps
 
-    num_windows = int(min(len(data1), len(data2)) // samples_per_frame)
-
-    def samples_to_frames(sample: int) -> int:
-        return int((sample / sampWidth1) / samples_per_frame)
+    num_frames = int(min(len(data1), len(data2)) // ch1 / samples_per_frame)
 
     firstFrame = -1
     errorArray: list[tuple[int, int]] = []
     firstErrorFrame = -1
     framesDuration = 0
+    frame = 0
 
-    for i in range(num_windows):
-        start = i * samples_per_frame
-        end = start + samples_per_frame
+    for i in range(num_frames):
+        start = round(i * samples_per_frame) * ch1
+        end = round((i + 1) * samples_per_frame) * ch1
 
-        # Extrahiere die Audiodaten des aktuellen Fensters
-        window1 = data1[start:end]
-        window2 = data2[start:end]
+        # Count frames starting at 1 like the ffmpeg psnr filter does for video
+        frame = i + 1
 
-        mean = abs(np.mean((window1 - window2) ** 2))
-        rms_diff = np.sqrt(mean)
+        # Use floats for the difference to avoid integer overflows
+        window1 = data1[start:end].astype(np.float64)
+        window2 = data2[start:end].astype(np.float64)
+
+        rms_diff = np.sqrt(np.mean((window1 - window2) ** 2))
 
         if rms_diff > 0.2:
-            frame = samples_to_frames(start)
-
             if firstFrame < 0:
                 firstFrame = frame
 
@@ -123,7 +125,7 @@ def audioCompare(referenceFile: str, lastRender: str, fps: int = 25) -> CompareR
                 errorArray += [(firstFrame, frame)]
                 firstFrame = -1
 
-            framesDuration += 1
+        framesDuration += 1
 
     if firstFrame >= 0:
         errorArray += [(firstFrame, frame)]
