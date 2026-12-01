@@ -385,6 +385,9 @@ class ResultSummary:
         if project.description:
             collapsible += project.description + "</br>"
 
+        if project.propRenderProfile:
+            collapsible += "<b>Render Profile:</b> " + project.propRenderProfile + "</br>"
+
         if result.status == CompareResultStatus.CONTENT_COMPARE_FAILURE:
             referenceVideo = Path(self.referenceFolder) / project.renderFilename
             fps = self._getFps(referenceVideo)
