@@ -8,6 +8,8 @@ import wave
 from pathlib import Path
 from typing import Any, Type
 
+import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
 import numpy as np
 import numpy.typing as npt
 
@@ -72,8 +74,40 @@ def convert_to_wav(sourceFile: str, taregetDir: str, target_rate: int = 44100) -
     return targetFile
 
 
+def save_audio_compare_img(
+    refData: npt.NDArray[Any],
+    resData: npt.NDArray[Any],
+    sample_rate: int,
+    fps: float,
+    projectName: str,
+) -> None:
+    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, sharex=True, figsize=(20, 6))
+
+    ax1.plot(refData, linewidth=0.2)
+    ax1.set_title("Reference")
+
+    ax2.plot(refData - resData, linewidth=0.2, color="red")
+    ax2.set_title("Difference")
+
+    ax3.plot(resData, linewidth=0.2, color="orange")
+    ax3.set_title("Render Result")
+
+    def sample_to_frame(sample: int) -> int:
+        return int(round(sample / sample_rate * fps))
+
+    ax2.xaxis.set_major_locator(ticker.MaxNLocator(100, integer=True))
+    ax2.xaxis.set_major_formatter(
+        ticker.FuncFormatter(lambda sample, _: str(sample_to_frame(sample)))
+    )
+
+    ax3.set_xlabel(f"Frame (at {fps} fps)")
+    fig.tight_layout()
+    fig.savefig(f"tmp/{projectName}-audio-result.png", dpi=300)
+    plt.close()
+
+
 def audioCompare(
-    referenceFile: str, lastRender: str, fps: float = 25.0
+    referenceFile: str, lastRender: str, projectName: str, fps: float = 25.0
 ) -> CompareResult:
     try:
         data1, rate1, sampWidth1, ch1 = get_audio_data(referenceFile)
@@ -133,6 +167,9 @@ def audioCompare(
     errorMsg: list[str] = []
     if ch1 != ch2:
         errorMsg += [f"channel count differes: {ch1} vs. {ch2}"]
+
+    if len(errorArray) > 0:
+        save_audio_compare_img(data1, data2, rate1, fps, projectName)
 
     if len(errorArray) > 0 or len(errorMsg) > 0:
         errorMsg += [f"frame {firstErrorFrame}"]

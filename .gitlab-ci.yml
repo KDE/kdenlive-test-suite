@@ -195,7 +195,7 @@ appimage-nightly-stable-test:
     TEST_FFPROBE_CMD: "${CI_PROJECT_DIR}/kdenlive-root${WINDOWSEXE_EXTRACTION_PREFIX}/bin/ffprobe.exe"
     QT_QPA_FONTDIR: "${CI_PROJECT_DIR}/NotoSans/full/ttf/"
   before_script:
-    - python -m pip install pillow numpy
+    - python -m pip install pillow numpy matplotlib
     # Install Noto Sans font
     - curl -OL https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v2.015/NotoSans-v2.015.zip
     - 7z x NotoSans-v2.015.zip -ir!NotoSans/full/ttf/*

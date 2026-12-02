@@ -169,7 +169,10 @@ def compareRenders(
 
         if len(refMetadata.audioStreams) > 0:
             audioCompareResult = audioCompare(
-                refFilePath, f"renders/{project.renderFilename}", project.propFps
+                refFilePath,
+                f"renders/{project.renderFilename}",
+                project.name,
+                project.propFps,
             )
             compareResult += audioCompareResult
 

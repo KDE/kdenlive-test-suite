@@ -386,7 +386,9 @@ class ResultSummary:
             collapsible += project.description + "</br>"
 
         if project.propRenderProfile:
-            collapsible += "<b>Render Profile:</b> " + project.propRenderProfile + "</br>"
+            collapsible += (
+                "<b>Render Profile:</b> " + project.propRenderProfile + "</br>"
+            )
 
         if result.status == CompareResultStatus.CONTENT_COMPARE_FAILURE:
             referenceVideo = Path(self.referenceFolder) / project.renderFilename
@@ -444,10 +446,15 @@ class ResultSummary:
             if not result.audioErrors:
                 collapsible += "None"
 
+            imageName = f"tmp/{project.name}-audio-result.png"
+
             for frameRange in result.audioErrors:
                 errorPos = frameRange[0] - 1
 
-                collapsible += f"{errorPos}"
+                collapsible += f"""
+                    <a href="javascript:void(0)" onclick="toggleImg0('{imageName}')">
+                    {errorPos}
+                    """
 
                 if frameRange[1] - frameRange[0] < 2:
                     collapsible += " | "
@@ -457,6 +464,7 @@ class ResultSummary:
                     errorPos = frameRange[1] - 1
 
                     collapsible += f"{errorPos} | "
+                collapsible += "</a>"
 
         status = result.statusString
         if failureAllowed:
